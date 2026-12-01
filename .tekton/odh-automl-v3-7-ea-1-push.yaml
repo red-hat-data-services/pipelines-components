@@ -59,6 +59,11 @@ spec:
             "binary": {"arch": ":all:"}
           }
         ]
+  - name: prefetch-config-file-content
+    value: |
+      ---
+      requests_timeout: 10800
+      subprocess_timeout: 10800
   - name: build-source-image
     value: true
   - name: build-image-index
