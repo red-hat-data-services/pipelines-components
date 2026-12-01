@@ -38,9 +38,9 @@ jobs:
 
 ### Default behavior details
 
-- Pushes to existing branches compare the previous tip with the checked-out commit.
-- Pull requests use the merge base with `origin/{PR base}`. New branches and other events use `origin/{default branch}`.
-- An explicit `base-ref` selects a merge-base comparison. If an automatic push comparison has no usable base, the action checks all tracked files.
+- `base-ref` (Dynamic):
+  - For pull requests: `origin/{PR base}`
+  - For other events: `origin/{default branch}`
 
 ## Outputs
 
@@ -151,9 +151,9 @@ uv run python .github/scripts/detect_changed_assets/detect.py --help
 
 ## How It Works
 
-1. Resolves the comparison base from the event and inputs
-2. Fetches the comparison ref when needed
-3. Gets changed files via `git diff`, with a tracked-file fallback for pushes without a usable base
+1. Fetches base branch if needed
+2. Finds merge base between base and head refs
+3. Gets changed files via `git diff`
 4. Parses paths to identify components/pipelines:
    - `components/<category>/<name>/` → `components/<category>/<name>`
    - `components/<category>/<subcategory>/<name>/` → `components/<category>/<subcategory>/<name>`

@@ -92,42 +92,48 @@ class GitClient:
 
         base_branch = base_ref.removeprefix("origin/")
 
+        # A shallow fetch can hide the merge base even after a full checkout.
         self.run(["fetch", "origin", f"{base_branch}:refs/remotes/origin/{base_branch}"], check=False)
 
-    def get_changed_files(
-        self, base_ref: str, head_ref: str, skip_deleted_files: bool = False, *, push_before: str = ""
-    ) -> list[str]:
+    def get_changed_files(self, base_ref: str, head_ref: str, skip_deleted_files: bool = False) -> list[str]:
         """Get the list of changed files between two refs.
 
         Args:
             base_ref: Base git reference to compare against.
             head_ref: Head git reference to compare.
             skip_deleted_files: Whether to skip deleted files.
-            push_before: Commit before a push, or the all-zero SHA for a new ref.
 
         Returns:
             List of changed file paths.
         """
-        if push_before and push_before != "0" * 40:
-            verify_commit = ["rev-parse", "--verify", f"{push_before}^{{commit}}"]
-            base = self.run(verify_commit, check=False)
-            if not base:
-                # The previous tip of a force-pushed branch can be missing from the checkout.
-                self.run(["fetch", "origin", push_before], check=False)
-                base = self.run(verify_commit, check=False)
-        else:
-            self.fetch_branch(base_ref)
-            base = self.run(["merge-base", base_ref, head_ref], check=False)
+        merge_base = self.run(["merge-base", base_ref, head_ref], check=False)
 
-        if not base and push_before:
-            print("No comparison base for this push. Checking all tracked files.")
-            return self.run(["ls-tree", "-r", "--name-only", head_ref]).splitlines()
+        try:
+            if skip_deleted_files:
+                # Use --diff-filter to exclude deleted files
+                diff_flag = "--diff-filter=d"  # 'd' means exclude deleted
+            else:
+                diff_flag = None
 
-        cmd = ["diff", "--name-only"]
-        if skip_deleted_files:
-            cmd.append("--diff-filter=d")
-        cmd.extend([base, head_ref] if base else [f"{base_ref}...{head_ref}"])
-        return self.run([*cmd, "--"]).splitlines()
+            if merge_base:
+                cmd = ["diff", "--name-only"]
+                if diff_flag:
+                    cmd.append(diff_flag)
+                cmd.extend([merge_base, head_ref])
+                diff_output = self.run(cmd)
+            else:
+                # Try three-dot notation first, then two-dot
+                cmd = ["diff", "--name-only"]
+                if diff_flag:
+                    cmd.append(diff_flag)
+                cmd.append(f"{base_ref}...{head_ref}")
+                diff_output = self.run(cmd)
+        except subprocess.CalledProcessError as e:
+            print(f"DEBUG: Error getting changed files: {e}")
+            raise
+
+        changed_files = [f for f in diff_output.split("\n") if f]
+        return changed_files
 
 
 class ChangeDetector:
@@ -147,8 +153,6 @@ class ChangeDetector:
         head_ref: str,
         filter_pattern: str = "",
         skip_deleted_files: bool = False,
-        *,
-        push_before: str = "",
     ) -> DetectionResult:
         """Detect changed components and pipelines.
 
@@ -157,19 +161,21 @@ class ChangeDetector:
             head_ref: Head git reference to compare.
             filter_pattern: Optional regex pattern to filter files.
             skip_deleted_files: Whether to skip deleted files.
-            push_before: Commit before a push, or the all-zero SHA for a new ref.
 
         Returns:
             DetectionResult with all detected changes.
         """
-        changed_files = self.git.get_changed_files(base_ref, head_ref, skip_deleted_files, push_before=push_before)
+        self.git.fetch_branch(base_ref)
+        changed_files = self.git.get_changed_files(base_ref, head_ref, skip_deleted_files)
         filtered_files = self._apply_filter(changed_files, filter_pattern)
         components, pipelines = self._parse_changed_files(filtered_files)
 
         # Filtering and all existence checks happen on the current working tree.
         # The script always treats the working directory as "head" (e.g. default head_ref="HEAD"),
         # so filtering for existing assets (via os.path.isdir) checks what is actually present
-        # in the workspace at the time of execution. CI checks out the commit used as head_ref.
+        # in the workspace at the time of execution. Git diffs are always base_ref..head_ref, with
+        # "head_ref" being what is checked out locally, which matches CI usage (actions/checkout@v6
+        # leaves the workspace on the commit being tested).
         components, pipelines = self._filter_existing_assets(components, pipelines)
 
         return DetectionResult(
@@ -368,11 +374,6 @@ def parse_args() -> argparse.Namespace:
         help="Head git reference to compare (default: HEAD)",
     )
     parser.add_argument(
-        "--push-before",
-        default="",
-        help="Commit before a push for direct comparison, or the all-zero SHA for a new ref",
-    )
-    parser.add_argument(
         "--filter",
         default="",
         help="Regex pattern to filter changed files",
@@ -391,9 +392,7 @@ def main() -> int:
 
     # Run detection
     detector = ChangeDetector()
-    result = detector.detect(
-        args.base_ref, args.head_ref, args.filter, args.skip_deleted_files, push_before=args.push_before
-    )
+    result = detector.detect(args.base_ref, args.head_ref, args.filter, args.skip_deleted_files)
 
     # Write outputs
     output = OutputWriter(result)

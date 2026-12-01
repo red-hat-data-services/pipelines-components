@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import os as _real_os
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -41,8 +40,8 @@ class TestGitClientFetchBranch:
 
         client.run.assert_not_called()
 
-    def test_fetch_branch_fetches_origin_main(self):
-        """Test that fetch_branch fetches origin/main."""
+    def test_fetch_branch_does_not_retry_with_shallow_fetch_on_empty_stdout(self):
+        """A successful fetch can return empty stdout."""
         client = GitClient()
         client.run = MagicMock(return_value="")
 
@@ -60,36 +59,10 @@ class TestGitClientFetchBranch:
 
         client.fetch_branch("origin/release-1.11")
 
-        # Should attempt full fetch first
         client.run.assert_any_call(
             ["fetch", "origin", "release-1.11:refs/remotes/origin/release-1.11"],
             check=False,
         )
-
-
-def test_release_push_compares_all_pushed_commits(tmp_path, monkeypatch):
-    """Only files in the pushed range are reported when main has unrelated history."""
-    monkeypatch.chdir(tmp_path)
-    git = GitClient()
-    git.run(["init", "--initial-branch=main"])
-    git.run(["config", "user.name", "CI Tests"])
-    git.run(["config", "user.email", "ci@example.com"])
-    git.run(["config", "commit.gpgsign", "false"])
-    git.run(["config", "core.hooksPath", str(tmp_path / "hooks")])
-
-    def commit_file(filename: str) -> None:
-        Path(filename).write_text(f"{filename}\n")
-        git.run(["add", "--", filename])
-        git.run(["commit", "-m", f"Add {filename}"])
-
-    commit_file("main-only.py")
-    git.run(["switch", "--orphan", "rhoai-3.5"])
-    commit_file("already-on-release.py")
-    before = git.run(["rev-parse", "HEAD"])
-    commit_file("first.yaml")
-    commit_file("second.py")
-
-    assert git.get_changed_files("main", "HEAD", push_before=before) == ["first.yaml", "second.py"]
 
 
 class TestParseChangedFiles:
