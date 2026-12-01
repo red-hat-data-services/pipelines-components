@@ -7,7 +7,7 @@ inputs:
   base-ref:
     description: 'Base Git reference to compare against (e.g., main, origin/main)'
     required: false
-    default: ${{ format('origin/{0}', github.event.pull_request.base.ref || github.event.repository.default_branch) }}
+    default: ''
   head-ref:
     description: 'Head Git reference to compare (defaults to current HEAD)'
     required: false
@@ -66,11 +66,19 @@ runs:
       id: detect
       shell: bash
       working-directory: ${{ github.workspace }}
+      env:
+        BASE_REF: >-
+          ${{ inputs.base-ref ||
+              format('origin/{0}', github.event.pull_request.base.ref || github.event.repository.default_branch) }}
+        PUSH_BEFORE: >-
+          ${{ inputs.base-ref == '' && github.event_name == 'push' &&
+              !github.event.deleted && github.event.before || '' }}
       run: |
         uv run python .github/scripts/detect_changed_assets/detect.py \
-          --base-ref "${{ inputs.base-ref }}" \
+          --base-ref "$BASE_REF" \
           --head-ref "${{ inputs.head-ref }}" \
           --filter "${{ inputs.filter }}" \
+          --push-before "$PUSH_BEFORE" \
           ${{ inputs.skip-deleted-files == 'true' && '--skip-deleted-files' || '' }}
 
 branding:

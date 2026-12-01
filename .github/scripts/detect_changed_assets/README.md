@@ -40,14 +40,15 @@ uv run python .github/scripts/detect_changed_assets/detect.py --skip-deleted-fil
 |----------|---------|-------------|
 | `--base-ref` | `origin/HEAD` | Base git reference to compare against |
 | `--head-ref` | `HEAD` | Head git reference to compare |
+| `--push-before` | _(empty)_ | Previous push tip for a direct diff, or the all-zero SHA for a new ref |
 | `--filter` | _(empty)_ | Regex pattern to filter changed files before detecting assets |
 | `--skip-deleted-files` | _off_ | Exclude deleted files from the diff (e.g. so removed files do not contribute to asset detection) |
 
 ## What It Does
 
-1. Fetches base branch if needed (for remote refs like `origin/main`)
-2. Finds merge base between base and head for an accurate diff
-3. Lists changed files via `git diff` (optionally skipping deleted files with `--skip-deleted-files`)
+1. Fetches the comparison ref if needed
+2. Uses the previous tip for pushes to existing refs or the merge base for other comparisons
+3. Lists changed files via `git diff` (optionally skipping deleted files with `--skip-deleted-files`). Lists tracked files for pushes without a usable base.
 4. Optionally filters files by regex (`--filter`)
 5. Parses paths to identify component and pipeline directories (see [Detection patterns](#detection-patterns))
 6. Keeps only assets that **still exist as directories at HEAD** (removed components/pipelines are not reported, so CI does not run tests for deleted assets)

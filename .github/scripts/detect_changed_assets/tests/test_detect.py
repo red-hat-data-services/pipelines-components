@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import os as _real_os
-from unittest.mock import MagicMock, call, patch
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -47,8 +48,7 @@ class TestGitClientFetchBranch:
 
         client.fetch_branch("origin/main")
 
-        # Should attempt full fetch first
-        client.run.assert_any_call(
+        client.run.assert_called_once_with(
             ["fetch", "origin", "main:refs/remotes/origin/main"],
             check=False,
         )
@@ -66,19 +66,30 @@ class TestGitClientFetchBranch:
             check=False,
         )
 
-    def test_fetch_branch_falls_back_to_shallow_fetch(self):
-        """Test that fetch_branch falls back to shallow fetch when full fetch returns empty."""
-        client = GitClient()
-        client.run = MagicMock(return_value="")
 
-        client.fetch_branch("origin/main")
+def test_release_push_compares_all_pushed_commits(tmp_path, monkeypatch):
+    """Only files in the pushed range are reported when main has unrelated history."""
+    monkeypatch.chdir(tmp_path)
+    git = GitClient()
+    git.run(["init", "--initial-branch=main"])
+    git.run(["config", "user.name", "CI Tests"])
+    git.run(["config", "user.email", "ci@example.com"])
+    git.run(["config", "commit.gpgsign", "false"])
+    git.run(["config", "core.hooksPath", str(tmp_path / "hooks")])
 
-        # Should try full fetch, then shallow fetch
-        expected_calls = [
-            call(["fetch", "origin", "main:refs/remotes/origin/main"], check=False),
-            call(["fetch", "--depth=100", "origin", "main"], check=False),
-        ]
-        client.run.assert_has_calls(expected_calls)
+    def commit_file(filename: str) -> None:
+        Path(filename).write_text(f"{filename}\n")
+        git.run(["add", "--", filename])
+        git.run(["commit", "-m", f"Add {filename}"])
+
+    commit_file("main-only.py")
+    git.run(["switch", "--orphan", "rhoai-3.5"])
+    commit_file("already-on-release.py")
+    before = git.run(["rev-parse", "HEAD"])
+    commit_file("first.yaml")
+    commit_file("second.py")
+
+    assert git.get_changed_files("main", "HEAD", push_before=before) == ["first.yaml", "second.py"]
 
 
 class TestParseChangedFiles:
