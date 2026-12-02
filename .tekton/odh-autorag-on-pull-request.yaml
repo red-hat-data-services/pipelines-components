@@ -60,14 +60,6 @@ spec:
       ]
   - name: prefetch-log-level
     value: "debug"
-  - name: prefetch-config-file-content
-    value: |
-      http:
-        read_timeout: 10800
-      runtime:
-        subprocess_timeout: 10800
-        # Reduce simultaneous downloads of large RHAI wheels.
-        concurrency_limit: 2
   - name: build-image-index
     value: true
   - name: enable-slack-failure-notification
