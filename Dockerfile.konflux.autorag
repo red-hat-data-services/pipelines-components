@@ -3,7 +3,7 @@
 ARG DOCLING_OGX_MODELCAR="registry.redhat.io/rhai/modelcar-redhatai-ogx-distribution:3.0@sha256:63f710736cbd083ffeeb8bd90686727c63cc5ab8be373dcf1b202a5411909d77"
 ARG WHISPER_MODELCAR="registry.redhat.io/rhai/modelcar-redhatai-whisper-tiny:3.0"
 
-ARG BASE_IMAGE=quay.io/aipcc/base-images/cpu-torch2.15-el9.8:1793124118
+ARG BASE_IMAGE=quay.io/aipcc/base-images/cuda13.0-torch2.15-el9.8:1795750037
 
 FROM ${DOCLING_OGX_MODELCAR} AS docling-ogx-modelcar
 FROM ${WHISPER_MODELCAR} AS whisper-modelcar
@@ -23,11 +23,15 @@ COPY --from=builder /tmp/dist/kfp_components-*.whl /tmp/
 RUN pip install --no-cache-dir --no-deps /tmp/kfp_components-*.whl
 
 COPY pipelines/training/autorag/documents_rag_optimization_pipeline/requirements.txt \
+     pipelines/training/autorag/documents_rag_optimization_pipeline/requirements-gpu.txt \
      /tmp/
 
-## TODO: Ensure build isolation
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
-RUN pip check
+# Konflux prefetches both lockfiles for this hermetic build. Install the CUDA
+# wheels first and preserve them when installing the application dependencies.
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements-gpu.txt && \
+    pip install --no-cache-dir --no-deps -r /tmp/requirements.txt && \
+    pip check && \
+    python -c 'import torch, torchvision, onnxruntime as ort; assert torch.__version__.startswith("2.15."), torch.__version__; assert torch.version.cuda == "13.0", torch.version.cuda; assert "CUDAExecutionProvider" in ort.get_available_providers(), ort.get_available_providers()'
 
 # Docling models for offline text extraction (RHAI OGX modelcar). Its /models/docling/models/
 # is already Docling's artifacts layout (docling-project--*/ plus RapidOcr/), so it is copied
