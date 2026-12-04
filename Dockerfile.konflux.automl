@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=quay.io/aipcc/base-images/cpu:3.4.7-1793327397
+ARG BASE_IMAGE=quay.io/aipcc/base-images/cpu:3.4.7-1793327397@sha256:38aa16fab2328e2f3b7e5a1fd64d7a2228a1b366e47785411a402d6e6942cd4a
 
 FROM ${BASE_IMAGE}
 
