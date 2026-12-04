@@ -1,6 +1,6 @@
 # This container is used to run the AutoRAG components of the training pipeline.
 
-ARG BASE_IMAGE=quay.io/aipcc/base-images/cpu:3.4.7-1793327397
+ARG BASE_IMAGE=quay.io/aipcc/base-images/cpu:3.4.7-1793327397@sha256:38aa16fab2328e2f3b7e5a1fd64d7a2228a1b366e47785411a402d6e6942cd4a
 FROM ${BASE_IMAGE}
 
 COPY pipelines/training/autorag/documents_rag_optimization_pipeline/requirements.txt \
