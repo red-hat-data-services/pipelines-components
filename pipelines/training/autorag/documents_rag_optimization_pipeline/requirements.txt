@@ -289,6 +289,7 @@ grpcio==1.85.3 \
     --hash=sha256:9310fac9c0ba1d43975db1b98dbd1c100b35533d56089368129bf80cc7180b7e \
     --hash=sha256:e246d473b31c4af9d9bb079e43f78721f80a06a4b1af1de2794c5751bab6048d \
     --hash=sha256:ea5bdb8998ce2521e1217138e28612b68569d004e5be12d9bd0f6df6dd7ef1a4 \
+    --hash=sha256:ed82731ca326fac6948c022833ac53ff20cbb33b81f612152ea8f43c81aff320 \
     --hash=sha256:edb77cad8e3113a71cf481745cbbfffbc3d73e3aea58f3a9df172527a98089b3
     # via
     #   milvus-lite
