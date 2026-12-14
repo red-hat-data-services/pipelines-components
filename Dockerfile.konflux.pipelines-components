@@ -1,4 +1,4 @@
-FROM registry.redhat.io/ubi9/python-312:9.8@sha256:f72227ffc4f3faa3772a6ae91ffc03bcf3c507d6b7a525d2bfe90b3579dcb8af
+FROM registry.redhat.io/ubi9/python-312:9.9@sha256:dce267d27032edabc2c78689933c4687a6a0d884a470705e9c8d2ef4650059c5
 
 WORKDIR /app
 
