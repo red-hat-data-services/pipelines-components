@@ -1,4 +1,4 @@
-FROM registry.redhat.io/ubi9/python-312:9.8@sha256:f72227ffc4f3faa3772a6ae91ffc03bcf3c507d6b7a525d2bfe90b3579dcb8af
+FROM registry.redhat.io/ubi9/python-312:9.9@sha256:2555bda33c1cc13eeaa909bb4433909dd28d4ea6b9011775ac93a1c4784c0c4c
 
 USER root
 
