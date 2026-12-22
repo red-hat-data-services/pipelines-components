@@ -5,8 +5,8 @@ accelerate==1.15.0 \
     # via
     #   docling-ibm-models
     #   docling-slim
-ai4rag==0.25.4 \
-    --hash=sha256:4418cb1187e8103b54a79c35b33ec4c4b7c1d2f055efd3887c4834af9437e3b8
+ai4rag==0.25.5 \
+    --hash=sha256:63ab3b76eb0b2c91277005bafcc2e475404c4b80c09f83ff8710ddb08d2d7c98
     # via -r requirements.in
 aiohappyeyeballs==2.7.1 \
     --hash=sha256:6c06961fde24f3f847939e288b8e6398973752c358a58cdc067115f8fe87a35d
