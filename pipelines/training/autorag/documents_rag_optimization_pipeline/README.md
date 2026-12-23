@@ -37,7 +37,7 @@ deployment settings), executable notebooks, and evaluation results.
   - Kubeflow:
     - Name: Pipelines, Version: ==2.17.0
   - External Services:
-    - Name: ai4rag, Version: ~=0.25.4
+    - Name: ai4rag, Version: ~=0.25.5
     - Name: MaaS, Version: >=1.0.0
     - Name: RHOAI Connections API, Version: >=1.0.0
     - Name: Milvus, Version: >=2.0.0
